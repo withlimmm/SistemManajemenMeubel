@@ -1,0 +1,27 @@
+<?php
+
+return [
+    'title' => 'Profil Admin',
+    'subtitle' => 'Kelola pengaturan akun dan preferensi Anda.',
+    'edit_public_profile' => 'Edit Profil Publik',
+    'personal_info' => 'Informasi Pribadi',
+    'full_name' => 'Nama Lengkap',
+    'phone_number' => 'Nomor Telepon',
+    'email_address' => 'Alamat Email',
+    'bio' => 'Biografi',
+    'save_changes' => 'Simpan Perubahan',
+    'preferences' => 'Preferensi',
+    'interface_language' => 'Bahasa Antarmuka',
+    'notifications' => 'Notifikasi',
+    'email_alerts' => 'Peringatan Email',
+    'email_alerts_desc' => 'Ringkasan harian aktivitas sistem.',
+    'push_notifications' => 'Notifikasi Push',
+    'push_notifications_desc' => 'Pembaruan inventaris dan pesanan mendesak.',
+    'security_settings' => 'Pengaturan Keamanan',
+    'current_password' => 'Kata Sandi Saat Ini',
+    'new_password' => 'Kata Sandi Baru',
+    'update_password' => 'Perbarui Kata Sandi',
+    'active' => 'Aktif',
+    'location' => 'Pusat UD. Barokah',
+    'role' => 'Manajer Senior',
+];

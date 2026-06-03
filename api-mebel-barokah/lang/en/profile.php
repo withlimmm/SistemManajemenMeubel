@@ -1,0 +1,27 @@
+<?php
+
+return [
+    'title' => 'Admin Profile',
+    'subtitle' => 'Manage your account settings and preferences.',
+    'edit_public_profile' => 'Edit Public Profile',
+    'personal_info' => 'Personal Information',
+    'full_name' => 'Full Name',
+    'phone_number' => 'Phone Number',
+    'email_address' => 'Email Address',
+    'bio' => 'Bio',
+    'save_changes' => 'Save Changes',
+    'preferences' => 'Preferences',
+    'interface_language' => 'Interface Language',
+    'notifications' => 'Notifications',
+    'email_alerts' => 'Email Alerts',
+    'email_alerts_desc' => 'Daily summary of system activity.',
+    'push_notifications' => 'Push Notifications',
+    'push_notifications_desc' => 'Urgent inventory and order updates.',
+    'security_settings' => 'Security Settings',
+    'current_password' => 'Current Password',
+    'new_password' => 'New Password',
+    'update_password' => 'Update Password',
+    'active' => 'Active',
+    'location' => 'UD. Barokah Headquarters',
+    'role' => 'Senior Manager',
+];
