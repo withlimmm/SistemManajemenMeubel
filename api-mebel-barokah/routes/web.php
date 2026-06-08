@@ -58,6 +58,7 @@ Route::prefix('admin')
         Route::patch('/pesanan/{pesanan}/status', [PesananController::class, 'updateStatus'])->name('pesanan.updateStatus');
         Route::patch('/pesanan/{pesanan}/ongkir', [PesananController::class, 'updateOngkir'])->name('pesanan.updateOngkir');
         Route::patch('/pesanan/{pesanan}/pembayaran', [PesananController::class, 'konfirmasiPembayaran'])->name('pesanan.konfirmasiPembayaran');
+        Route::post('/pesanan/{pesanan}/pembayaran-manual', [PesananController::class, 'inputPembayaranManual'])->name('pesanan.inputPembayaranManual');
         Route::patch('/pembayaran/{pembayaran}/verifikasi', [PesananController::class, 'verifikasiPembayaran'])->name('pembayaran.verifikasi');
 
         // ── Transaksi: Request Custom Model ──────────────────────────────

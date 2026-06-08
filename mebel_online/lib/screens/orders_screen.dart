@@ -6,6 +6,7 @@ import 'package:mebel_online/models/produk.dart';
 import 'package:intl/intl.dart';
 import 'package:mebel_online/screens/cart_screen.dart' as mebel_cart;
 import 'package:mebel_online/screens/welcome_screen.dart' as mebel_online;
+import 'package:mebel_online/widgets/app_drawer.dart';
 
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({Key? key}) : super(key: key);
@@ -33,10 +34,17 @@ class _OrdersScreenState extends State<OrdersScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.backgroundBeige,
+      drawer: const AppDrawer(),
       appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.menu_rounded),
-          onPressed: () {},
+        leading: Builder(
+          builder: (context) {
+            return IconButton(
+              icon: const Icon(Icons.menu_rounded),
+              onPressed: () {
+                Scaffold.of(context).openDrawer();
+              },
+            );
+          }
         ),
         title: const Text('UD. Barokah'),
         centerTitle: true,
@@ -199,7 +207,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
       }
     }
 
-    String imageUrl = produkUtama?.gambarProduk ?? 'https://images.unsplash.com/photo-1595428774223-ef52624120d2?q=80&w=600&auto=format&fit=crop';
+    String imageUrl = produkUtama?.gambarProduk ?? '';
     
     // Format tanggal
     String datePlaced = pesanan.tglPesanan;

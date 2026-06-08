@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class TrxPesanan extends Model
 {
@@ -72,7 +74,7 @@ class TrxPesanan extends Model
         return $this->hasOne(TrxRequestModel::class, 'id_pesanan', 'id_pesanan');
     }
 
-    public function riwayatPembayaran(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function riwayatPembayaran(): HasMany
     {
         return $this->hasMany(TrxPembayaran::class, 'id_pesanan', 'id_pesanan');
     }

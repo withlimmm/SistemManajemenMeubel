@@ -234,7 +234,7 @@
         </form>
 
         {{-- Tombol Tambah Produk --}}
-        <button class="btn-primary" id="btn-buka-panel" onclick="bukaPanel()" aria-label="Tambah produk baru">
+        <button class="btn-primary" id="btn-buka-panel" onclick="resetPanel(); bukaPanel()" aria-label="Tambah produk baru">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             Tambah Produk
         </button>
@@ -383,6 +383,7 @@
         <form method="POST" action="{{ route('admin.produk.store') }}" id="form-produk" enctype="multipart/form-data">
             @csrf
             <input type="hidden" name="_method" id="produk-method" value="POST">
+            <input type="hidden" name="id_produk" id="panel-id-produk" value="{{ old('id_produk') }}">
 
             {{-- Upload Foto --}}
             <div class="form-group">
@@ -395,15 +396,17 @@
                         accept="image/jpeg,image/png,image/jpg,image/webp"
                         onchange="previewGambar(this)"
                     >
-                    <img src="" alt="Preview" class="upload-preview" id="gambar-preview">
+                    <img src="" alt="Preview" class="upload-preview" id="gambar-preview"
+                         style="display:none;width:100%;max-height:160px;object-fit:contain;border-radius:var(--radius-sm)">
                     <div id="upload-placeholder">
                         <svg class="upload-zone-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                        <div class="upload-zone-text">Pilih file atau seret & lepas</div>
+                        <div class="upload-zone-text">Pilih file atau seret &amp; lepas</div>
                         <div class="upload-zone-hint">PNG, JPG hingga 5 MB</div>
                     </div>
+                    <div id="upload-filename" style="display:none;font-size:.78rem;color:var(--green-700);font-weight:500;margin-top:.25rem"></div>
                 </div>
                 @error('gambar_produk')
-                    <div class="invalid-msg">{{ $message }}</div>
+                    <div style="color:var(--orange-500);font-size:0.8rem;margin-top:0.25rem">{{ $message }}</div>
                 @enderror
             </div>
 
@@ -418,8 +421,12 @@
                     name="nama_produk"
                     class="form-control"
                     placeholder="Masukkan nama mebel"
+                    value="{{ old('nama_produk') }}"
                     required
                 >
+                @error('nama_produk')
+                    <div style="color:var(--orange-500);font-size:0.8rem;margin-top:0.25rem">{{ $message }}</div>
+                @enderror
             </div>
 
             {{-- Kategori & Jenis Kayu --}}
@@ -431,9 +438,12 @@
                     <select id="panel-id-kategori" name="id_kategori" class="form-control" required>
                         <option value="">Pilih...</option>
                         @foreach ($daftarKategori as $kat)
-                            <option value="{{ $kat->id_kategori }}">{{ $kat->nama_kategori }}</option>
+                            <option value="{{ $kat->id_kategori }}" {{ old('id_kategori') == $kat->id_kategori ? 'selected' : '' }}>{{ $kat->nama_kategori }}</option>
                         @endforeach
                     </select>
+                    @error('id_kategori')
+                        <div style="color:var(--orange-500);font-size:0.8rem;margin-top:0.25rem">{{ $message }}</div>
+                    @enderror
                 </div>
 
                 <div class="form-group">
@@ -443,9 +453,12 @@
                     <select id="panel-kualitas-kayu" name="kualitas_kayu" class="form-control" required>
                         <option value="">Pilih...</option>
                         @foreach ($daftarKayu as $kayu)
-                            <option value="{{ $kayu }}">{{ $kayu }}</option>
+                            <option value="{{ $kayu }}" {{ old('kualitas_kayu') == $kayu ? 'selected' : '' }}>{{ $kayu }}</option>
                         @endforeach
                     </select>
+                    @error('kualitas_kayu')
+                        <div style="color:var(--orange-500);font-size:0.8rem;margin-top:0.25rem">{{ $message }}</div>
+                    @enderror
                 </div>
             </div>
 
@@ -455,13 +468,19 @@
                     <label class="form-label" for="panel-harga">
                         Harga (Rp) <span class="required">*</span>
                     </label>
-                    <input type="number" id="panel-harga" name="harga" class="form-control" placeholder="0" min="0" required>
+                    <input type="number" id="panel-harga" name="harga" class="form-control" placeholder="0" min="0" step="any" value="{{ old('harga') }}" required>
+                    @error('harga')
+                        <div style="color:var(--orange-500);font-size:0.8rem;margin-top:0.25rem">{{ $message }}</div>
+                    @enderror
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="panel-stok">
                         Stok <span class="required">*</span>
                     </label>
-                    <input type="number" id="panel-stok" name="stok" class="form-control" placeholder="0" min="0" required>
+                    <input type="number" id="panel-stok" name="stok" class="form-control" placeholder="0" min="0" value="{{ old('stok') }}" required>
+                    @error('stok')
+                        <div style="color:var(--orange-500);font-size:0.8rem;margin-top:0.25rem">{{ $message }}</div>
+                    @enderror
                 </div>
             </div>
 
@@ -469,18 +488,27 @@
             <div class="form-row">
                 <div class="form-group">
                     <label class="form-label" for="panel-dimensi">Dimensi</label>
-                    <input type="text" id="panel-dimensi" name="dimensi" class="form-control" placeholder="Contoh: 120x60x75 cm">
+                    <input type="text" id="panel-dimensi" name="dimensi" class="form-control" placeholder="Contoh: 120x60x75 cm" value="{{ old('dimensi') }}">
+                    @error('dimensi')
+                        <div style="color:var(--orange-500);font-size:0.8rem;margin-top:0.25rem">{{ $message }}</div>
+                    @enderror
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="panel-berat">Berat (kg)</label>
-                    <input type="number" id="panel-berat" name="berat_kg" class="form-control" placeholder="0.0" min="0" step="0.1">
+                    <input type="number" id="panel-berat" name="berat_kg" class="form-control" placeholder="0.0" min="0" step="0.1" value="{{ old('berat_kg') }}">
+                    @error('berat_kg')
+                        <div style="color:var(--orange-500);font-size:0.8rem;margin-top:0.25rem">{{ $message }}</div>
+                    @enderror
                 </div>
             </div>
 
             {{-- Deskripsi --}}
             <div class="form-group">
                 <label class="form-label" for="panel-deskripsi">Deskripsi <span style="color:var(--text-muted);font-weight:400">(opsional)</span></label>
-                <textarea id="panel-deskripsi" name="deskripsi_produk" class="form-control" rows="3" placeholder="Detail finishing, dimensi, dll..."></textarea>
+                <textarea id="panel-deskripsi" name="deskripsi_produk" class="form-control" rows="3" placeholder="Detail finishing, dimensi, dll...">{{ old('deskripsi_produk') }}</textarea>
+                @error('deskripsi_produk')
+                    <div style="color:var(--orange-500);font-size:0.8rem;margin-top:0.25rem">{{ $message }}</div>
+                @enderror
             </div>
         </form>
     </div>
@@ -523,9 +551,13 @@
     function editProduk(id, data) {
         const form = document.getElementById('form-produk');
 
+        // Reset form terlebih dahulu (bersihkan state sebelumnya)
+        resetPanel(false);
+
         // Ubah action & method ke update
-        form.action          = `/admin/produk/${id}`;
+        form.action = `/admin/produk/${id}`;
         document.getElementById('produk-method').value = 'PUT';
+        document.getElementById('panel-id-produk').value = id;
 
         // Isi field dengan data produk yang ada
         document.getElementById('panel-nama-produk').value   = data.nama_produk;
@@ -537,12 +569,22 @@
         document.getElementById('panel-berat').value         = data.berat_kg ?? '';
         document.getElementById('panel-deskripsi').value     = data.deskripsi_produk ?? '';
 
-        // Tampilkan preview gambar jika ada
+        // Tampilkan preview gambar jika ada, sembunyikan placeholder
+        const preview     = document.getElementById('gambar-preview');
+        const placeholder = document.getElementById('upload-placeholder');
+        const filename    = document.getElementById('upload-filename');
+
         if (data.gambar_produk) {
-            const preview = document.getElementById('gambar-preview');
-            preview.src = `/storage/${data.gambar_produk}`;
+            preview.src           = `/storage/${data.gambar_produk}`;
             preview.style.display = 'block';
-            document.getElementById('upload-placeholder').style.display = 'none';
+            placeholder.style.display = 'none';
+            filename.style.display    = 'none';
+        } else {
+            preview.style.display     = 'none';
+            preview.src               = '';
+            placeholder.style.display = '';
+            filename.style.display    = 'none';
+            filename.textContent      = '';
         }
 
         bukaPanel('Edit Produk');
@@ -550,17 +592,39 @@
 
     // ─── Reset panel ke mode Tambah ──────────────────────────────────────
 
-    function resetPanel() {
+    function resetPanel(reopenAsTambah = true) {
         const form = document.getElementById('form-produk');
         form.action = "{{ route('admin.produk.store') }}";
-        form.reset();
         document.getElementById('produk-method').value = 'POST';
-        document.getElementById('gambar-preview').style.display    = 'none';
+        document.getElementById('panel-id-produk').value = '';
+
+        // Reset semua field secara manual agar file input juga ikut bersih
+        document.getElementById('panel-nama-produk').value   = '';
+        document.getElementById('panel-id-kategori').value   = '';
+        document.getElementById('panel-kualitas-kayu').value = '';
+        document.getElementById('panel-harga').value         = '';
+        document.getElementById('panel-stok').value          = '';
+        document.getElementById('panel-dimensi').value       = '';
+        document.getElementById('panel-berat').value         = '';
+        document.getElementById('panel-deskripsi').value     = '';
+
+        // Reset file input secara eksplisit
+        const fileInput = document.getElementById('gambar_produk');
+        fileInput.value = '';
+
+        // Reset preview gambar
+        const preview     = document.getElementById('gambar-preview');
+        preview.src               = '';
+        preview.style.display     = 'none';
         document.getElementById('upload-placeholder').style.display = '';
+        document.getElementById('upload-filename').style.display    = 'none';
+        document.getElementById('upload-filename').textContent      = '';
     }
 
-    // Reset form ketika panel ditutup
-    document.getElementById('panel-overlay').addEventListener('click', resetPanel);
+    // Reset form ketika panel ditutup lewat overlay
+    document.getElementById('panel-overlay').addEventListener('click', () => resetPanel());
+    // Reset juga saat tombol Batal ditekan — override tutupPanel
+    document.querySelector('.panel-footer .btn-secondary').addEventListener('click', () => resetPanel());
 
     // ─── Submit form ──────────────────────────────────────────────────────
 
@@ -572,14 +636,22 @@
 
     function previewGambar(input) {
         if (input.files && input.files[0]) {
+            const file   = input.files[0];
             const reader = new FileReader();
             reader.onload = function (e) {
-                const preview = document.getElementById('gambar-preview');
-                preview.src   = e.target.result;
+                const preview     = document.getElementById('gambar-preview');
+                const placeholder = document.getElementById('upload-placeholder');
+                const filename    = document.getElementById('upload-filename');
+
+                preview.src           = e.target.result;
                 preview.style.display = 'block';
-                document.getElementById('upload-placeholder').style.display = 'none';
+                placeholder.style.display = 'none';
+
+                // Tampilkan nama file sebagai konfirmasi
+                filename.textContent  = '✓ ' + file.name;
+                filename.style.display = 'block';
             };
-            reader.readAsDataURL(input.files[0]);
+            reader.readAsDataURL(file);
         }
     }
 
@@ -590,5 +662,18 @@
             document.getElementById('form-search-topbar').submit();
         }
     });
+
+    // ─── Tampilkan error jika ada validasi gagal ──────────────────────────
+    @if ($errors->any())
+        document.addEventListener('DOMContentLoaded', function() {
+            // Kita buka panel karena ada error
+            bukaPanel('Error Validasi');
+            // Jika methodnya PUT (sedang edit), ubah form
+            @if(old('_method') == 'PUT' && old('id_produk'))
+                document.getElementById('produk-method').value = 'PUT';
+                document.getElementById('form-produk').action = `/admin/produk/{{ old('id_produk') }}`;
+            @endif
+        });
+    @endif
 </script>
 @endpush

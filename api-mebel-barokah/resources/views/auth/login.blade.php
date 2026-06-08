@@ -32,8 +32,9 @@
         display: flex;
         flex-direction: column;
         align-items: center;
+        text-align: center;
         margin-bottom: 2rem;
-        gap: .75rem;
+        gap: .6rem;
     }
     .logo-icon {
         width: 64px;
@@ -45,6 +46,7 @@
         justify-content: center;
         box-shadow: 0 8px 24px rgba(26,58,42,.35);
         animation: logoPop .5s .1s cubic-bezier(.16,1,.3,1) both;
+        margin-bottom: .25rem;
     }
     @keyframes logoPop {
         from { opacity:0; transform: scale(.7); }
@@ -55,13 +57,16 @@
         font-weight: 700;
         color: var(--gray-900);
         letter-spacing: -.02em;
+        line-height: 1.3;
+        text-align: center;
     }
     .logo-subtitle {
         font-size: .825rem;
         color: var(--gray-500);
         font-weight: 400;
-        margin-top: -.4rem;
         text-align: center;
+        line-height: 1.5;
+        margin-top: .1rem;
     }
 
     /* Alert */
@@ -102,9 +107,10 @@
     .form-label {
         display: block;
         font-size: .825rem;
-        font-weight: 500;
+        font-weight: 600;
         color: var(--gray-700);
-        margin-bottom: .45rem;
+        margin-bottom: .5rem;
+        letter-spacing: .01em;
     }
     .input-wrap {
         position: relative;
@@ -117,10 +123,11 @@
         color: var(--gray-400);
         pointer-events: none;
         display: flex;
+        align-items: center;
     }
     .form-control {
         width: 100%;
-        padding: .7rem 1rem .7rem 2.75rem;
+        padding: .75rem 1rem .75rem 2.75rem;
         border: 1.5px solid var(--gray-200);
         border-radius: var(--radius-sm);
         font-size: .9rem;
@@ -129,6 +136,11 @@
         background: var(--white);
         transition: border-color .2s, box-shadow .2s;
         outline: none;
+        line-height: 1.5;
+    }
+    .form-control::placeholder {
+        color: var(--gray-400);
+        font-size: .875rem;
     }
     .form-control:focus {
         border-color: var(--green-700);
@@ -143,7 +155,7 @@
     .invalid-feedback {
         font-size: .8rem;
         color: var(--red-500);
-        margin-top: .3rem;
+        margin-top: .35rem;
     }
 
     /* Password toggle */
@@ -197,7 +209,7 @@
     /* Btn */
     .btn-login {
         width: 100%;
-        padding: .8rem 1.5rem;
+        padding: .85rem 1.5rem;
         background: var(--green-800);
         color: var(--white);
         border: none;
@@ -207,8 +219,10 @@
         font-family: 'Inter', sans-serif;
         cursor: pointer;
         transition: background .2s, transform .15s, box-shadow .2s;
-        letter-spacing: .01em;
+        letter-spacing: .03em;
         box-shadow: 0 4px 14px rgba(26,58,42,.3);
+        line-height: 1.5;
+        text-align: center;
     }
     .btn-login:hover {
         background: var(--green-900);
@@ -262,10 +276,8 @@
                 <polyline points="9 22 9 12 15 12 15 22"/>
             </svg>
         </div>
-        <div>
-            <div class="logo-title">UD. Barokah Admin</div>
-            <div class="logo-subtitle">Sign in to manage inventory and orders</div>
-        </div>
+        <div class="logo-title">UD. Barokah Admin</div>
+        <div class="logo-subtitle">Sign in to manage inventory and orders</div>
     </div>
 
     {{-- Alert error --}}

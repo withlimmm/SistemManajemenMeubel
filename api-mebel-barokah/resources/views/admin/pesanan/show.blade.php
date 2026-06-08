@@ -19,6 +19,11 @@
 </div>
 @endif
 
+@php
+    $totalDibayar = $pesanan->riwayatPembayaran->where('status_verifikasi', 'Diterima')->sum('nominal');
+    $sisaTagihan = max(0, $pesanan->grand_total - $totalDibayar);
+@endphp
+
 <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem;">
     {{-- Kolom Kiri --}}
     <div>
@@ -57,10 +62,20 @@
                         <td style="padding: .5rem 0;">Ongkos Kirim:</td>
                         <td style="padding: .5rem 0; font-weight:600">Rp {{ number_format($pesanan->ongkos_kirim, 0, ',', '.') }}</td>
                     </tr>
-                    <tr style="font-size: 1.2rem; color: var(--green-700)">
+                    <tr style="font-size: 1.1rem; color: var(--text-main)">
                         <td style="padding: .5rem 0; font-weight:bold; border-top: 2px solid var(--border)">GRAND TOTAL:</td>
                         <td style="padding: .5rem 0; font-weight:bold; border-top: 2px solid var(--border)">Rp {{ number_format($pesanan->grand_total, 0, ',', '.') }}</td>
                     </tr>
+                    @if($totalDibayar > 0)
+                    <tr>
+                        <td style="padding: .5rem 0; color: var(--green-600)">Total Terbayar:</td>
+                        <td style="padding: .5rem 0; font-weight:600; color: var(--green-600)">- Rp {{ number_format($totalDibayar, 0, ',', '.') }}</td>
+                    </tr>
+                    <tr style="font-size: 1.2rem; color: var(--red-600)">
+                        <td style="padding: .5rem 0; font-weight:bold; border-top: 2px dashed var(--border)">SISA TAGIHAN:</td>
+                        <td style="padding: .5rem 0; font-weight:bold; border-top: 2px dashed var(--border)">Rp {{ number_format($sisaTagihan, 0, ',', '.') }}</td>
+                    </tr>
+                    @endif
                 </table>
             </div>
         </div>
@@ -123,8 +138,8 @@
                 <span class="badge {{ $pesanan->status_pembayaran == 'Lunas' ? 'badge-success' : 'badge-warning' }}" style="font-size:.9rem">
                     {{ $pesanan->status_pembayaran }}
                 </span>
-                @if($pesanan->jumlah_dp > 0)
-                <div style="font-size:.8rem; margin-top:.3rem; color:var(--green-700)">DP Masuk: Rp {{ number_format($pesanan->jumlah_dp, 0, ',', '.') }}</div>
+                @if($totalDibayar > 0)
+                <div style="font-size:.8rem; margin-top:.3rem; color:var(--green-700)">Terbayar: Rp {{ number_format($totalDibayar, 0, ',', '.') }}</div>
                 @endif
             </div>
 
@@ -139,6 +154,71 @@
             </div>
             @endif
         </div>
+
+        {{-- Form Input Pembayaran Manual --}}
+        @if($pesanan->status_pembayaran !== 'Lunas' && $pesanan->status_pesanan !== 'Dibatalkan' && $pesanan->status_pesanan !== 'Menunggu Ongkir')
+        <div class="card" style="margin-bottom: 1.5rem; padding: 1.5rem;">
+            <h3 style="font-size: 1rem; margin-top:0; margin-bottom: 1rem; color:var(--blue-700)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-right: 4px; margin-top:-2px"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                Input Pembayaran Manual
+            </h3>
+            <p style="font-size: .8rem; color:var(--text-muted); margin-bottom: 1rem;">Gunakan ini jika pelanggan membayar DP atau melunasi pesanan secara tunai (Cash/COD).</p>
+            
+            @if ($errors->any())
+                <div style="background: var(--orange-100); color: var(--orange-800); padding: .8rem; border-radius: var(--radius-sm); margin-bottom: 1rem; font-size: .85rem;">
+                    <ul style="margin: 0; padding-left: 1.5rem;">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            <form action="{{ route('admin.pesanan.inputPembayaranManual', $pesanan->id_pesanan) }}" method="POST">
+                @csrf
+                <div class="form-group" style="margin-bottom: .8rem">
+                    <label class="form-label" style="font-size: .8rem">Tipe Pembayaran</label>
+                    <select name="tipe_pembayaran" class="form-control" required style="padding: .4rem; font-size: .85rem">
+                        <option value="">Pilih...</option>
+                        @if($totalDibayar == 0)
+                            <option value="DP" {{ old('tipe_pembayaran') == 'DP' ? 'selected' : '' }}>DP (Down Payment)</option>
+                        @endif
+                        <option value="Pelunasan" {{ old('tipe_pembayaran') == 'Pelunasan' ? 'selected' : '' }}>
+                            {{ $totalDibayar > 0 ? 'Pelunasan (Sisa Bayar)' : 'Bayar Lunas' }}
+                        </option>
+                    </select>
+                </div>
+                <div class="form-group" style="margin-bottom: .8rem">
+                    <label class="form-label" style="font-size: .8rem">Nominal Pembayaran (Rp)</label>
+                    <input type="text" id="input-nominal-display" class="form-control" placeholder="Contoh: 500.000" required style="padding: .4rem; font-size: .85rem">
+                    <input type="hidden" name="nominal" id="input-nominal-hidden">
+                    <div style="font-size: .8rem; color:var(--red-600); margin-top: 5px; font-weight:500">Sisa tagihan yang harus dilunasi: Rp {{ number_format($sisaTagihan, 0, ',', '.') }}</div>
+                </div>
+                <div class="form-group" style="margin-bottom: 1rem">
+                    <label class="form-label" style="font-size: .8rem">Catatan (Opsional)</label>
+                    <input type="text" name="catatan_admin" class="form-control" placeholder="Cth: Bayar tunai di toko" style="padding: .4rem; font-size: .85rem">
+                </div>
+                <button type="submit" class="btn-primary" style="width: 100%; padding: .5rem">Simpan Pembayaran</button>
+            </form>
+            <script>
+                document.getElementById('input-nominal-display').addEventListener('input', function(e) {
+                    let value = this.value.replace(/\D/g, '');
+                    const maxVal = {{ $sisaTagihan }};
+                    
+                    if (value !== '' && parseInt(value, 10) > maxVal) {
+                        value = maxVal.toString();
+                    }
+
+                    document.getElementById('input-nominal-hidden').value = value;
+                    if(value) {
+                        this.value = parseInt(value, 10).toLocaleString('id-ID');
+                    } else {
+                        this.value = '';
+                    }
+                });
+            </script>
+        </div>
+        @endif
 
         {{-- Info Pelanggan --}}
         <div class="card" style="padding: 1.5rem;">

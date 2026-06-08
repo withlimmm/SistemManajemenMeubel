@@ -2,6 +2,19 @@
 
 > Activity Diagram menggambarkan alur aktivitas/langkah dalam setiap proses bisnis.
 
+> 📁 **Gambar PNG tersedia di:** `docs/images/` — Lihat [`10_UML_DIAGRAMS_VISUAL.md`](10_UML_DIAGRAMS_VISUAL.md) untuk semua diagram dalam format gambar.
+
+| No | Kode | Diagram | File Gambar |
+|----|------|---------|-------------|
+| 1 | AD01 | Registrasi Akun | `images/activity_registrasi.png` |
+| 2 | AD02 | Login | `images/activity_login.png` |
+| 3 | AD03 | Belanja Produk (Browse → Cart) | `images/activity_belanja.png` |
+| 4 | AD04 | Upload Bukti Pembayaran | `images/activity_pembayaran.png` |
+| 5 | AD05 | Request Custom Mebel | `images/activity_request_custom.png` |
+| 6 | AD06 | Logout | `images/activity_logout.png` |
+| 7 | AD07 | Verifikasi Pembayaran (Admin) | `images/activity_admin_verifikasi.png` |
+| 8 | — | Checkout Pesanan | `images/activity_checkout.png` |
+
 ---
 
 ## AD01 — Aktivitas Registrasi Pelanggan

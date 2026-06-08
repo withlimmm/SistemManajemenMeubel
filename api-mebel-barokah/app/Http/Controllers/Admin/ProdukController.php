@@ -25,8 +25,15 @@ class ProdukController extends Controller
      */
     private const DAFTAR_KAYU = [
         'Kayu Jati',
-        'Kayu Jati Grade A',
+        'Kayu Jati Solid',
+        'Kayu Jati Premium',
+        'Kayu Jati Tua',
+        'Kayu Jati Perhutani',
         'Kayu Jati Kampung',
+        'Kayu Jati Grade A',
+        'Kayu Jati Akasia',
+        'Kayu Jati (Mentah)',
+        'Kayu Jati Kaca',
         'Kayu Mahoni',
         'Kayu Sungkai',
         'Kayu Pinus',
@@ -118,7 +125,7 @@ class ProdukController extends Controller
             ]);
         }
 
-        return back()->with('success', "Produk \"{$validated['nama_produk']}\" berhasil ditambahkan.");
+        return redirect()->route('admin.produk.index')->with('success', "Produk \"{$validated['nama_produk']}\" berhasil ditambahkan.");
     }
 
     /**
@@ -136,6 +143,9 @@ class ProdukController extends Controller
             }
             $validated['gambar_produk'] = $request->file('gambar_produk')
                 ->store('produk', 'public');
+        } else {
+            // Mencegah nilai null menimpa gambar yang sudah ada saat update tanpa ganti foto
+            unset($validated['gambar_produk']);
         }
 
         // Jangan update stok dari form update (stok diupdate via StokController)
@@ -143,7 +153,7 @@ class ProdukController extends Controller
 
         $produk->update($validated);
 
-        return back()->with('success', "Produk \"{$produk->nama_produk}\" berhasil diperbarui.");
+        return redirect()->route('admin.produk.index')->with('success', "Produk \"{$produk->nama_produk}\" berhasil diperbarui.");
     }
 
     /**
@@ -154,7 +164,7 @@ class ProdukController extends Controller
     {
         $produk->update(['is_active' => false]);
 
-        return back()->with('success', "Produk \"{$produk->nama_produk}\" berhasil dinonaktifkan.");
+        return redirect()->route('admin.produk.index')->with('success', "Produk \"{$produk->nama_produk}\" berhasil dinonaktifkan.");
     }
 
     // ─── Private Helpers ──────────────────────────────────────────────────────

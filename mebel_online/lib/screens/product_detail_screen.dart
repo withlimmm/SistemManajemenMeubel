@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:mebel_online/core/app_theme.dart';
 import 'package:mebel_online/models/produk.dart';
 import 'package:mebel_online/services/api_service.dart';
+import 'package:mebel_online/services/favorite_service.dart';
 
 class ProductDetailScreen extends StatefulWidget {
   final String? title;
@@ -24,12 +25,44 @@ class ProductDetailScreen extends StatefulWidget {
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
   late Future<Produk> _produkFuture;
   int _quantity = 1;
+  bool _isFavorite = false;
 
   @override
   void initState() {
     super.initState();
     if (widget.productId != null) {
       _produkFuture = ApiService.getProdukById(widget.productId!);
+      _checkFavorite();
+    }
+  }
+
+  Future<void> _checkFavorite() async {
+    if (widget.productId != null) {
+      final isFav = await FavoriteService.isFavorite(widget.productId!);
+      if (mounted) {
+        setState(() {
+          _isFavorite = isFav;
+        });
+      }
+    }
+  }
+
+  Future<void> _toggleFavorite() async {
+    if (widget.productId != null) {
+      await FavoriteService.toggleFavorite(widget.productId!);
+      if (mounted) {
+        setState(() {
+          _isFavorite = !_isFavorite;
+        });
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(_isFavorite ? 'Ditambahkan ke Produk Disukai' : 'Dihapus dari Produk Disukai'),
+            duration: const Duration(seconds: 1),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
     }
   }
 
@@ -76,12 +109,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       context,
       title: produk.namaProduk,
       price: produk.hargaFormatted,
-      imageUrl:
-          produk.gambarProduk ??
-          'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?q=80&w=600&auto=format&fit=crop',
-      deskripsi:
-          produk.deskripsiProduk ??
-          'Produk furniture berkualitas tinggi dengan desain elegan dan tahan lama.',
+      imageUrl: produk.gambarProduk ?? '',
+      deskripsi: produk.deskripsiProduk ?? 'Tidak ada deskripsi.',
       dimensi: produk.dimensi ?? 'Tidak tersedia',
       berat: produk.beratKg ?? 0,
     );
@@ -92,13 +121,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       context,
       title: widget.title ?? 'Produk',
       price: widget.price ?? 'Rp 0',
-      imageUrl:
-          widget.imageUrl ??
-          'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?q=80&w=600&auto=format&fit=crop',
-      deskripsi:
-          'Tingkatkan pengalaman ruang makan Anda dengan Meja Makan Minimalis kami. Dibuat dari kayu jati solid premium, meja ini menghadirkan kehangatan dan keindahan alami ke rumah Anda.',
-      dimensi: '160 × 80 × 75 cm',
-      berat: 50,
+      imageUrl: widget.imageUrl ?? '',
+      deskripsi: 'Tidak ada deskripsi.',
+      dimensi: '-',
+      berat: 0,
     );
   }
 
@@ -117,6 +143,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         children: [
           // Content
           SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
             padding: const EdgeInsets.only(bottom: 120),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -263,7 +290,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             right: 20,
             child: Row(
               children: [
-                _buildCircleButton(Icons.favorite_border_rounded, () {}),
+                _buildCircleButton(
+                  _isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded, 
+                  _toggleFavorite,
+                  iconColor: _isFavorite ? Colors.red : null,
+                ),
                 const SizedBox(width: 12),
                 _buildCircleButton(Icons.share_outlined, () {}),
               ],
@@ -395,7 +426,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
   }
 
-  Widget _buildCircleButton(IconData icon, VoidCallback onPressed) {
+  Widget _buildCircleButton(IconData icon, VoidCallback onPressed, {Color? iconColor}) {
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.surfaceWhite.withOpacity(0.9),
@@ -405,7 +436,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         ],
       ),
       child: IconButton(
-        icon: Icon(icon, color: AppTheme.textDark),
+        icon: Icon(icon, color: iconColor ?? AppTheme.textDark),
         onPressed: onPressed,
       ),
     );
@@ -413,7 +444,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   Widget _buildFeatureCard(String title, String value, IconData icon) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 4),
       decoration: BoxDecoration(
         color: AppTheme.surfaceWhite,
         borderRadius: BorderRadius.circular(16),
@@ -424,14 +455,18 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           const SizedBox(height: 12),
           Text(
             title,
-            style: const TextStyle(fontSize: 12, color: AppTheme.textLight),
+            style: const TextStyle(fontSize: 11, color: AppTheme.textLight),
             textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: 4),
           Text(
             value,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
             textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),

@@ -4,6 +4,7 @@ import 'package:mebel_online/services/api_service.dart';
 import 'package:mebel_online/models/cart_item.dart';
 import 'package:mebel_online/models/produk.dart';
 import 'package:mebel_online/screens/welcome_screen.dart' as mebel_online;
+import 'package:mebel_online/widgets/app_drawer.dart';
 
 class CartScreen extends StatefulWidget {
   const CartScreen({Key? key}) : super(key: key);
@@ -179,10 +180,17 @@ class _CartScreenState extends State<CartScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.backgroundBeige,
+      drawer: const AppDrawer(),
       appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.menu_rounded),
-          onPressed: () {},
+        leading: Builder(
+          builder: (context) {
+            return IconButton(
+              icon: const Icon(Icons.menu_rounded),
+              onPressed: () {
+                Scaffold.of(context).openDrawer();
+              },
+            );
+          }
         ),
         title: const Text('UD. Barokah'),
         centerTitle: true,
@@ -265,6 +273,7 @@ class _CartScreenState extends State<CartScreen> {
           final String subtotalFormatted = formatter.formatCurrency(subtotal);
 
           return SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
             padding: const EdgeInsets.all(20.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -380,7 +389,7 @@ class _CartScreenState extends State<CartScreen> {
           ClipRRect(
             borderRadius: BorderRadius.circular(12),
             child: Image.network(
-              produk.gambarProduk ?? 'https://images.unsplash.com/photo-1577140917170-285929fb55b7?q=80&w=600&auto=format&fit=crop',
+              produk.gambarProduk ?? '',
               width: 80,
               height: 80,
               fit: BoxFit.cover,

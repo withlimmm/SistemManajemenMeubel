@@ -3,6 +3,8 @@ import 'package:mebel_online/core/app_theme.dart';
 import 'package:mebel_online/screens/welcome_screen.dart';
 import 'package:mebel_online/screens/cart_screen.dart' as mebel_cart;
 import 'package:mebel_online/services/api_service.dart';
+import 'package:mebel_online/widgets/app_drawer.dart';
+import 'package:mebel_online/screens/favorite_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({Key? key}) : super(key: key);
@@ -24,10 +26,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.backgroundBeige,
+      drawer: const AppDrawer(),
       appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () {}, // Handled by MainNavigation normally, or pop if pushed
+        leading: Builder(
+          builder: (context) {
+            return IconButton(
+              icon: const Icon(Icons.menu_rounded),
+              onPressed: () {
+                Scaffold.of(context).openDrawer();
+              },
+            );
+          }
         ),
         title: const Text('Akun'),
         centerTitle: true,
@@ -48,6 +57,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ],
       ),
       body: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.all(20.0),
         child: Column(
           children: [
@@ -178,6 +188,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   _buildDivider(),
                   _buildMenuItem(Icons.history_rounded, 'Riwayat Pesanan'),
                   _buildDivider(),
+                  _buildMenuItem(Icons.favorite_outline_rounded, 'Produk Disukai', onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (context) => const FavoriteScreen()),
+                    );
+                  }),
+                  _buildDivider(),
                   _buildMenuItem(Icons.help_outline_rounded, 'Pusat Bantuan', showBottomBorder: false),
                 ],
               ),
@@ -247,9 +264,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return const Divider(height: 1, thickness: 1, color: Color(0xFFEEEEEE));
   }
 
-  Widget _buildMenuItem(IconData? icon, String title, {bool showBottomBorder = true}) {
+  Widget _buildMenuItem(IconData? icon, String title, {bool showBottomBorder = true, VoidCallback? onTap}) {
     return InkWell(
-      onTap: () {},
+      onTap: onTap ?? () {},
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         child: Row(

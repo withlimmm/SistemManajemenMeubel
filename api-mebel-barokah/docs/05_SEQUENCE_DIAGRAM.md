@@ -2,6 +2,19 @@
 
 > Sequence diagram menggambarkan interaksi antar objek dalam urutan waktu untuk setiap skenario utama.
 
+> 📁 **Gambar PNG tersedia di:** `docs/images/` — Lihat [`10_UML_DIAGRAMS_VISUAL.md`](10_UML_DIAGRAMS_VISUAL.md) untuk semua diagram dalam format gambar.
+
+| No | Kode | Diagram | File Gambar |
+|----|------|---------|-------------|
+| 1 | SD01 | Registrasi Akun | `images/sequence_registrasi.png` |
+| 2 | SD02 | Login | `images/sequence_login.png` |
+| 3 | SD03 | Browse & Lihat Produk | `images/sequence_browse_produk.png` |
+| 4 | SD04 | Tambah ke Keranjang | `images/sequence_tambah_keranjang.png` |
+| 5 | SD05 | Checkout Pesanan | `images/sequence_checkout.png` |
+| 6 | SD06 | Upload Bukti Transfer | `images/sequence_upload_bukti.png` |
+| 7 | SD07 | Request Custom Mebel | `images/sequence_request_custom.png` |
+| 8 | SD08 | Autentikasi Token Sanctum | `images/sequence_sanctum_auth.png` |
+
 ---
 
 ## SD01 — Registrasi Akun

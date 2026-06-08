@@ -1,3 +1,5 @@
+import 'package:mebel_online/core/api_config.dart';
+
 /// Model untuk Produk Furnitur
 class Produk {
   final int idProduk;
@@ -47,7 +49,7 @@ class Produk {
           : null,
       harga: double.parse(json['harga'].toString()),
       stok: json['stok'] as int,
-      gambarProduk: json['gambar_produk'] as String?,
+      gambarProduk: ApiConfig.getImageUrl(json['gambar_produk'] as String?),
       isActive: json['is_active'] == 1 || json['is_active'] == true,
       createdAt: json['created_at'] as String?,
       updatedAt: json['updated_at'] as String?,

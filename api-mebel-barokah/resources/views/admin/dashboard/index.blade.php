@@ -127,7 +127,6 @@
         border-radius: var(--radius-lg);
         border: 1px solid var(--border);
         box-shadow: var(--shadow-sm);
-        overflow: hidden;
         animation: fadeInUp .4s .25s ease both;
     }
     .section-header {
@@ -204,18 +203,82 @@
     .status-danger   { background: var(--red-100); color: #991b1b; }
 
     /* Action menu */
+    .action-cell {
+        position: relative;
+    }
     .action-btn {
         background: none;
         border: none;
         cursor: pointer;
         color: var(--text-muted);
-        padding: .3rem .4rem;
+        padding: .3rem .5rem;
         border-radius: var(--radius-sm);
         transition: var(--transition);
-        font-size: 1.1rem;
+        font-size: 1.2rem;
         line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
     }
-    .action-btn:hover { background: var(--bg-page); color: var(--text-primary); }
+    .action-btn:hover {
+        background: var(--bg-page);
+        color: var(--text-primary);
+    }
+    .action-btn.active {
+        background: var(--bg-page);
+        color: var(--text-primary);
+    }
+
+    /* Dropdown — pakai position:fixed agar tidak terpotong overflow parent */
+    .action-dropdown {
+        display: none;
+        position: fixed;
+        background: var(--bg-card, #fff);
+        border: 1px solid var(--border, #e5e7eb);
+        border-radius: 10px;
+        box-shadow: 0 8px 28px rgba(0,0,0,.14), 0 2px 8px rgba(0,0,0,.08);
+        min-width: 180px;
+        z-index: 9999;
+        overflow: hidden;
+    }
+    .action-dropdown.show { display: block; animation: dropdownFade .15s ease; }
+    @keyframes dropdownFade {
+        from { opacity: 0; transform: translateY(-6px) scale(.98); }
+        to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .dropdown-item {
+        display: flex;
+        align-items: center;
+        gap: .6rem;
+        padding: .65rem 1rem;
+        font-size: .845rem;
+        color: var(--text-primary, #111827);
+        text-decoration: none;
+        background: none;
+        border: none;
+        width: 100%;
+        text-align: left;
+        cursor: pointer;
+        font-family: 'Inter', sans-serif;
+        transition: background .12s;
+        white-space: nowrap;
+    }
+    .dropdown-item:hover { background: var(--bg-page, #f9fafb); }
+    .dropdown-item svg { flex-shrink: 0; opacity: .75; }
+    .dropdown-item.danger { color: #ef4444; }
+    .dropdown-item.danger:hover { background: #fef2f2; }
+    .dropdown-divider {
+        height: 1px;
+        background: var(--border, #e5e7eb);
+        margin: .2rem 0;
+    }
+
+    /* Global order-menu animation */
+    #order-menu { animation: omFadeIn .14s ease; }
+    @keyframes omFadeIn {
+        from { opacity: 0; transform: translateY(-5px) scale(.97); }
+        to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
 
     /* Empty state */
     .empty-state {
@@ -225,6 +288,53 @@
     }
     .empty-state svg { margin-bottom: .75rem; opacity: .5; }
     .empty-state p { font-size: .875rem; }
+
+    /* ── Modal overlay ── */
+    .modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,.4);
+        z-index: 999999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity .2s;
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+    .modal {
+        background: white;
+        border-radius: var(--radius-lg);
+        width: 100%;
+        max-width: 400px;
+        box-shadow: var(--shadow-lg);
+        transform: scale(.96);
+        transition: transform .2s;
+    }
+    .modal-overlay.open .modal { transform: scale(1); }
+
+    .modal-header {
+        padding: 1.1rem 1.25rem;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .modal-title { font-size: .9rem; font-weight: 700; color: var(--text-h); }
+    .modal-close {
+        background: none; border: none; cursor: pointer;
+        color: var(--text-muted); padding: .3rem; border-radius: var(--radius-sm);
+        transition: var(--ease); display: flex;
+    }
+    .modal-close:hover { background: var(--bg-page); }
+    .modal-body { padding: 1.25rem; }
+    .modal-footer {
+        padding: 1rem 1.25rem;
+        border-top: 1px solid var(--border);
+        display: flex; gap: .6rem; justify-content: flex-end;
+    }
 </style>
 @endpush
 
@@ -339,7 +449,7 @@
 <div class="section-card">
     <div class="section-header">
         <h2 class="section-title">Recent Orders</h2>
-        <a href="#" class="view-all-link" id="link-view-all-orders">View All</a>
+        <a href="{{ route('admin.pesanan.index') }}" class="view-all-link" id="link-view-all-orders">View All</a>
     </div>
 
     @if($pesananTerbaru->isEmpty())
@@ -388,8 +498,19 @@
                         {{ $labelMap[$pesanan->status_pesanan] ?? $pesanan->status_pesanan }}
                     </span>
                 </td>
-                <td>
-                    <button class="action-btn" title="Lihat Detail" data-id="{{ $pesanan->id_pesanan }}">⋮</button>
+                <td class="action-cell" style="width:48px;text-align:center">
+                    <button
+                        class="action-btn"
+                        title="Aksi"
+                        data-id="{{ $pesanan->id_pesanan }}"
+                        data-status="{{ $pesanan->status_pesanan }}"
+                        data-show-url="{{ route('admin.pesanan.show', $pesanan->id_pesanan) }}"
+                        data-cancel-url="{{ route('admin.pesanan.updateStatus', $pesanan->id_pesanan) }}"
+                        data-csrf="{{ csrf_token() }}"
+                        onclick="openOrderMenu(event, this)"
+                        aria-haspopup="true"
+                        aria-expanded="false"
+                    >⋮</button>
                 </td>
             </tr>
             @endforeach
@@ -400,6 +521,72 @@
 
 @endsection
 
+{{-- ── Global Order Action Dropdown (dipasang langsung di body via JS) ── --}}
+<div id="order-menu" role="menu" aria-label="Aksi Pesanan" style="
+    display:none;
+    position:fixed;
+    z-index:99999;
+    background:#fff;
+    border:1px solid #e5e7eb;
+    border-radius:10px;
+    box-shadow:0 8px 28px rgba(0,0,0,.15),0 2px 8px rgba(0,0,0,.08);
+    min-width:190px;
+    overflow:hidden;
+    font-family:'Inter',sans-serif;
+">
+    <a id="om-lihat" href="#" class="dropdown-item" role="menuitem">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        Lihat Detail
+    </a>
+    <button id="om-update" class="dropdown-item" role="menuitem">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+        Update Status
+    </button>
+    <div style="height:1px;background:#e5e7eb;margin:.2rem 0"></div>
+    <button id="om-batalkan" class="dropdown-item danger" role="menuitem">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+        Batalkan Pesanan
+    </button>
+</div>
+
+{{-- ════════════════════════════════════════════════════════════════════════
+     MODAL — Ubah Status Pesanan
+     ════════════════════════════════════════════════════════════════════════ --}}
+<div class="modal-overlay" id="modal-overlay" onclick="tutupModal()">
+    <div class="modal" onclick="event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-header">
+            <h2 class="modal-title" id="modal-title">Ubah Status Pesanan</h2>
+            <button class="modal-close" onclick="tutupModal()" aria-label="Tutup modal">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+
+        <form method="POST" id="form-update-status">
+            @csrf @method('PATCH')
+            <div class="modal-body">
+                <p style="font-size:.845rem;color:var(--text-sub);margin-bottom:1rem">
+                    Pesanan: <strong id="modal-id-pesanan" style="color:var(--text-h)"></strong>
+                </p>
+                <div class="form-group" style="margin:0">
+                    <label class="form-label" for="modal-status">Status Baru <span class="required">*</span></label>
+                    <select id="modal-status" name="status_pesanan" class="form-control" required>
+                        <option value="Menunggu Ongkir">Menunggu Ongkir</option>
+                        <option value="Menunggu Pembayaran">Menunggu Pembayaran</option>
+                        <option value="Diproses">Diproses</option>
+                        <option value="Dikirim">Dikirim</option>
+                        <option value="Selesai">Selesai</option>
+                        <option value="Dibatalkan">Dibatalkan</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="tutupModal()">Batal</button>
+                <button type="submit" class="btn-primary">Simpan Status</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 @push('scripts')
 <script>
     // Simple animation on table rows
@@ -407,6 +594,128 @@
         row.style.animationDelay = `${i * 0.04}s`;
         row.style.animation = 'fadeInUp .3s ease both';
     });
+
+    // ── Global Order Action Dropdown ────────────────────
+    const orderMenu  = document.getElementById('order-menu');
+    let   activeBtn  = null;
+
+    // Pastikan order-menu ada di body (bukan di dalam container manapun)
+    document.body.appendChild(orderMenu);
+
+    function openOrderMenu(e, btn) {
+        e.stopPropagation();
+
+        // Toggle: tutup jika sudah terbuka untuk tombol yang sama
+        if (activeBtn === btn && orderMenu.style.display !== 'none') {
+            closeOrderMenu();
+            return;
+        }
+
+        // Isi data dari data-* attributes
+        const id        = btn.dataset.id;
+        const status    = btn.dataset.status;
+        const showUrl   = btn.dataset.showUrl;
+        const cancelUrl = btn.dataset.cancelUrl;
+        const csrf      = btn.dataset.csrf;
+
+        // Lihat Detail
+        document.getElementById('om-lihat').href   = showUrl;
+        
+        // Update Status (buka modal)
+        document.getElementById('om-update').onclick = function(event) {
+            event.preventDefault();
+            closeOrderMenu();
+            bukaModalStatus(id, status, cancelUrl);
+        };
+
+        // Batalkan Pesanan
+        const batalkanBtn = document.getElementById('om-batalkan');
+        const canCancel   = !['Selesai', 'Dibatalkan'].includes(status);
+        batalkanBtn.disabled       = !canCancel;
+        batalkanBtn.style.opacity  = canCancel ? '1' : '0.4';
+        batalkanBtn.style.cursor   = canCancel ? 'pointer' : 'not-allowed';
+        batalkanBtn.onclick = canCancel ? function() {
+            if (!confirm('Batalkan pesanan #' + id + '?')) return;
+            const form = document.createElement('form');
+            form.method  = 'POST';
+            form.action  = cancelUrl;
+            form.innerHTML = `<input name="_token" value="${csrf}">
+                              <input name="_method" value="PATCH">
+                              <input name="status_pesanan" value="Dibatalkan">`;
+            document.body.appendChild(form);
+            form.submit();
+        } : null;
+
+        // Tampilkan sementara tak terlihat untuk ukur dimensi
+        orderMenu.style.visibility = 'hidden';
+        orderMenu.style.display    = 'block';
+
+        const btnRect = btn.getBoundingClientRect();
+        const mw = orderMenu.offsetWidth;
+        const mh = orderMenu.offsetHeight;
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+
+        // Default: bawah tombol, rata kanan
+        let top  = btnRect.bottom + 6;
+        let left = btnRect.right  - mw;
+
+        // Cegah keluar tepi kiri
+        if (left < 8) left = 8;
+        // Cegah keluar tepi kanan
+        if (left + mw > vw - 8) left = vw - mw - 8;
+        // Jika kurang ruang di bawah, tampilkan di atas tombol
+        if (top + mh > vh - 8) top = btnRect.top - mh - 6;
+        // Pastikan tidak di atas layar
+        if (top < 8) top = 8;
+
+        orderMenu.style.top        = top  + 'px';
+        orderMenu.style.left       = left + 'px';
+        orderMenu.style.visibility = 'visible';
+
+        activeBtn = btn;
+        btn.classList.add('active');
+        btn.setAttribute('aria-expanded', 'true');
+    }
+
+    function closeOrderMenu() {
+        orderMenu.style.display = 'none';
+        if (activeBtn) {
+            activeBtn.classList.remove('active');
+            activeBtn.setAttribute('aria-expanded', 'false');
+            activeBtn = null;
+        }
+    }
+
+    // Tutup saat klik di luar dropdown
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('#order-menu') && !e.target.closest('.action-btn')) {
+            closeOrderMenu();
+        }
+    });
+
+    // Tutup & reposisi saat scroll
+    window.addEventListener('scroll', closeOrderMenu, true);
+
+    // Tutup saat Escape
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeOrderMenu();
+            tutupModal();
+        }
+    });
+
+    // ── Modal Update Status ─────────────────────────────
+    function bukaModalStatus(idPesanan, statusSaat, updateUrl) {
+        document.getElementById('modal-id-pesanan').textContent = '#' + idPesanan;
+        document.getElementById('modal-status').value          = statusSaat;
+        document.getElementById('form-update-status').action   = updateUrl;
+        document.getElementById('modal-overlay').classList.add('open');
+    }
+
+    function tutupModal() {
+        document.getElementById('modal-overlay').classList.remove('open');
+    }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>

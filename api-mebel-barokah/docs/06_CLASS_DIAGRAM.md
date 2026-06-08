@@ -1,4 +1,6 @@
-# 🏛️ CLASS DIAGRAM — MEBEL BAROKAH
+# 🏗️ CLASS DIAGRAM — MEBEL BAROKAH
+
+> 📁 **Gambar PNG tersedia di:** `docs/images/class_diagram.png` — Lihat [`10_UML_DIAGRAMS_VISUAL.md`](10_UML_DIAGRAMS_VISUAL.md) untuk versi gambar lengkap.
 
 ## 1. Class Diagram — Backend Laravel (Models)
 

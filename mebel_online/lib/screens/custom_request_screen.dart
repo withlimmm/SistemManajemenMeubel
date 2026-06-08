@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:mebel_online/core/app_theme.dart';
 import 'package:mebel_online/screens/cart_screen.dart' as mebel_cart;
+import 'package:mebel_online/widgets/app_drawer.dart';
 
 class CustomRequestScreen extends StatelessWidget {
   const CustomRequestScreen({Key? key}) : super(key: key);
@@ -9,10 +10,17 @@ class CustomRequestScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.backgroundBeige,
+      drawer: const AppDrawer(),
       appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () => Navigator.pop(context),
+        leading: Builder(
+          builder: (context) {
+            return IconButton(
+              icon: const Icon(Icons.menu_rounded),
+              onPressed: () {
+                Scaffold.of(context).openDrawer();
+              },
+            );
+          }
         ),
         title: const Text('UD. Barokah'),
         centerTitle: true,

@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:mebel_online/core/app_theme.dart';
 import 'package:mebel_online/screens/main_navigation.dart';
@@ -6,6 +7,9 @@ import 'package:mebel_online/services/api_service.dart';
 import 'package:mebel_online/models/kategori.dart';
 import 'package:mebel_online/models/produk.dart';
 import 'package:mebel_online/screens/cart_screen.dart' as mebel_cart;
+import 'package:mebel_online/screens/welcome_screen.dart';
+import 'package:mebel_online/widgets/app_drawer.dart';
+import 'package:mebel_online/screens/all_products_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({Key? key}) : super(key: key);
@@ -65,10 +69,17 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.backgroundBeige,
+      drawer: const AppDrawer(),
       appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.menu_rounded),
-          onPressed: () {},
+        leading: Builder(
+          builder: (context) {
+            return IconButton(
+              icon: const Icon(Icons.menu_rounded),
+              onPressed: () {
+                Scaffold.of(context).openDrawer();
+              },
+            );
+          }
         ),
         title: const Text('UD. Barokah'),
         centerTitle: true,
@@ -89,6 +100,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
       body: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.all(20.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -159,10 +171,19 @@ class _HomeScreenState extends State<HomeScreen> {
                 }
 
                 final kategoriList = snapshot.data ?? [];
-                return SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
+                return ScrollConfiguration(
+                  behavior: ScrollConfiguration.of(context).copyWith(
+                    dragDevices: {
+                      PointerDeviceKind.touch,
+                      PointerDeviceKind.mouse,
+                      PointerDeviceKind.trackpad,
+                    },
+                  ),
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                    child: Row(
+                      children: [
                       _buildCategoryChip(
                         'Semua',
                         isSelected: _selectedKategoriId == null,
@@ -178,8 +199,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       }).toList(),
                     ],
                   ),
-                );
-              },
+                ),
+              );
+            },
             ),
             const SizedBox(height: 32),
 
@@ -239,11 +261,21 @@ class _HomeScreenState extends State<HomeScreen> {
                   'Pilihan Populer',
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
-                Text(
-                  'Lihat Semua',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppTheme.primaryDarkGreen,
-                    fontWeight: FontWeight.bold,
+                GestureDetector(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const AllProductsScreen(),
+                      ),
+                    );
+                  },
+                  child: Text(
+                    'Lihat Semua',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: AppTheme.primaryDarkGreen,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
@@ -283,13 +315,17 @@ class _HomeScreenState extends State<HomeScreen> {
                   );
                 }
 
+                double screenWidth = MediaQuery.of(context).size.width;
+                int crossAxisCount = screenWidth > 800 ? 4 : (screenWidth > 600 ? 3 : 2);
+                double aspectRatio = screenWidth > 600 ? 0.8 : 0.72;
+
                 return GridView.count(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  crossAxisCount: 2,
+                  crossAxisCount: crossAxisCount,
                   mainAxisSpacing: 16,
                   crossAxisSpacing: 16,
-                  childAspectRatio: 0.7,
+                  childAspectRatio: aspectRatio,
                   children: produkList.map((produk) {
                     return _buildProductCard(context, produk: produk);
                   }).toList(),
@@ -341,9 +377,7 @@ class _HomeScreenState extends State<HomeScreen> {
               productId: produk.idProduk,
               title: produk.namaProduk,
               price: produk.hargaFormatted,
-              imageUrl:
-                  produk.gambarProduk ??
-                  'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?q=80&w=600&auto=format&fit=crop',
+              imageUrl: produk.gambarProduk ?? '',
             ),
           ),
         );
@@ -373,8 +407,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       topRight: Radius.circular(20),
                     ),
                     child: Image.network(
-                      produk.gambarProduk ??
-                          'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?q=80&w=600&auto=format&fit=crop',
+                      produk.gambarProduk ?? '',
                       fit: BoxFit.cover,
                       errorBuilder: (context, error, stackTrace) {
                         return Container(
@@ -434,19 +467,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      const Icon(
-                        Icons.star_rounded,
-                        size: 16,
-                        color: Colors.amber,
-                      ),
-                      const SizedBox(width: 4),
                       Text(
-                        '4.8',
-                        style: Theme.of(context).textTheme.labelSmall,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '(${produk.stok} tersedia)',
+                        'Stok: ${produk.stok}',
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
                           color: AppTheme.textLight,
                         ),

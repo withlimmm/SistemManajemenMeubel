@@ -125,10 +125,6 @@ class PesananController extends Controller
         return back()->with('success', "Ongkos kirim pesanan #{$pesanan->id_pesanan} berhasil diset.");
     }
 
-    /**
-     * Konfirmasi pelunasan pembayaran oleh admin.
-     * Mengubah status_pembayaran menjadi 'Lunas' dan mencatat waktu konfirmasi.
-     */
     public function konfirmasiPembayaran(TrxPesanan $pesanan)
     {
         $pesanan->update([
@@ -137,6 +133,48 @@ class PesananController extends Controller
         ]);
 
         return back()->with('success', "Pembayaran pesanan #{$pesanan->id_pesanan} berhasil dikonfirmasi sebagai Lunas.");
+    }
+
+    /**
+     * Input pembayaran manual oleh Admin (Kasir / COD).
+     */
+    public function inputPembayaranManual(Request $request, TrxPesanan $pesanan)
+    {
+        $request->validate([
+            'tipe_pembayaran' => 'required|in:DP,Pelunasan,Lunas',
+            'nominal'         => 'required|numeric|min:1',
+            'catatan_admin'   => 'nullable|string'
+        ]);
+
+        // Buat record pembayaran
+        $pesanan->riwayatPembayaran()->create([
+            'tipe_pembayaran'   => $request->tipe_pembayaran,
+            'nominal'           => $request->nominal,
+            'tgl_pembayaran'    => now(),
+            'status_verifikasi' => 'Diterima',
+            'catatan_admin'     => $request->catatan_admin ?: 'Input manual oleh Admin (Cash/COD)'
+        ]);
+
+        // Update status pesanan
+        if ($request->tipe_pembayaran === 'DP') {
+            $pesanan->update([
+                'status_pembayaran' => 'DP',
+                'jumlah_dp'         => $pesanan->jumlah_dp + $request->nominal,
+                'status_pesanan'    => $pesanan->status_pesanan === 'Menunggu Pembayaran' ? 'Diproses' : $pesanan->status_pesanan
+            ]);
+        } else {
+            // Pelunasan atau Lunas
+            $pesanan->update([
+                'status_pembayaran' => 'Lunas',
+                'tgl_pembayaran'    => now()
+            ]);
+            
+            if ($pesanan->status_pesanan === 'Menunggu Pembayaran') {
+                $pesanan->update(['status_pesanan' => 'Diproses']);
+            }
+        }
+
+        return back()->with('success', "Pembayaran manual sebesar Rp " . number_format($request->nominal, 0, ',', '.') . " berhasil ditambahkan.");
     }
 
     /**
