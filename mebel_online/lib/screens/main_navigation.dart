@@ -29,12 +29,6 @@ class _MainNavigationState extends State<MainNavigation> {
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
-    // Adjust index if it was pointing to cart (index 2) or beyond, now that cart is removed
-    if (_currentIndex > 1 && widget.initialIndex == 2) {
-      _currentIndex = 0; // Default to home if cart was requested as initial
-    } else if (_currentIndex > 2) {
-      _currentIndex = _currentIndex - 1; // Shift others down
-    }
   }
 
   void _onItemTapped(int index) {

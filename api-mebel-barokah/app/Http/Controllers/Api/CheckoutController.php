@@ -41,7 +41,7 @@ class CheckoutController extends Controller
                 'ongkos_kirim' => 0,
                 'grand_total' => 0,
                 'status_pesanan' => 'Menunggu Ongkir',
-                'status_pembayaran' => 'Belum Lunas',
+                'status_pembayaran' => 'Belum Bayar',
                 'alamat_pengiriman' => $request->alamat_pengiriman,
                 'catatan_pesanan' => $request->catatan_pesanan
             ]);

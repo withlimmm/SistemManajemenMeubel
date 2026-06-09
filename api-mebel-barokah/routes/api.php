@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\ProdukController;
 use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\CheckoutController;
 use App\Http\Controllers\Api\CustomOrderController;
+use App\Http\Controllers\Api\ProfileController;
 
 // ==================== PUBLIC ROUTES ====================
 
@@ -30,6 +31,11 @@ Route::middleware('auth:sanctum')->group(function () {
     // Auth User
     Route::get('/user', [AuthController::class, 'profile']);
     Route::post('/logout', [AuthController::class, 'logout']);
+
+    // Profile Management
+    Route::post('/user/update-profile-picture', [ProfileController::class, 'updateProfilePicture']);
+    Route::post('/user/update-profile', [ProfileController::class, 'updateProfile']);
+    Route::post('/user/change-password', [ProfileController::class, 'changePassword']);
 
     // Cart
     Route::get('/cart', [CartController::class, 'index']);

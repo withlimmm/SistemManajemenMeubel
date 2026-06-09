@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:geocoding/geocoding.dart';
 import 'package:mebel_online/core/app_theme.dart';
 import 'package:mebel_online/services/api_service.dart';
 import 'package:mebel_online/models/cart_item.dart';
@@ -125,52 +127,187 @@ class _CartScreenState extends State<CartScreen> {
     }
   }
 
-  void _showCheckoutDialog() {
-    showDialog(
+  void _showModernCheckoutSheet() {
+    bool isFetchingLocation = false;
+    bool isFetchingProfile = true;
+
+    showModalBottomSheet(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('Detail Pengiriman'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: _alamatController,
-                  decoration: const InputDecoration(
-                    labelText: 'Alamat Pengiriman Lengkap',
-                    hintText: 'Jalan, RT/RW, Desa, Kecamatan, Kota',
-                    border: OutlineInputBorder(),
-                  ),
-                  maxLines: 3,
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _catatanController,
-                  decoration: const InputDecoration(
-                    labelText: 'Catatan (Opsional)',
-                    hintText: 'Misal: Titip di pos satpam',
-                    border: OutlineInputBorder(),
-                  ),
-                  maxLines: 2,
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Batal', style: TextStyle(color: Colors.grey)),
-            ),
-            ElevatedButton(
-              onPressed: _processCheckout,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.primaryDarkGreen,
-                foregroundColor: Colors.white,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (BuildContext context) {
+        return StatefulBuilder(
+          builder: (BuildContext context, StateSetter setModalState) {
+            
+            // Auto-fetch profile data once when sheet opens
+            if (isFetchingProfile) {
+              ApiService.getProfile().then((profile) {
+                if (profile.isNotEmpty && profile['pelanggan'] != null) {
+                  final String savedAddress = profile['pelanggan']['alamat_lengkap'] ?? '';
+                  if (savedAddress.isNotEmpty && _alamatController.text.isEmpty) {
+                    _alamatController.text = savedAddress;
+                  }
+                }
+                setModalState(() {
+                  isFetchingProfile = false;
+                });
+              }).catchError((_) {
+                setModalState(() {
+                  isFetchingProfile = false;
+                });
+              });
+            }
+
+            Future<void> handleGetLocation() async {
+              setModalState(() => isFetchingLocation = true);
+              try {
+                bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+                if (!serviceEnabled) throw 'Layanan lokasi tidak aktif. Harap nyalakan GPS.';
+                
+                LocationPermission permission = await Geolocator.checkPermission();
+                if (permission == LocationPermission.denied) {
+                  permission = await Geolocator.requestPermission();
+                  if (permission == LocationPermission.denied) throw 'Izin lokasi ditolak.';
+                }
+                if (permission == LocationPermission.deniedForever) throw 'Izin lokasi ditolak permanen.';
+                
+                Position position = await Geolocator.getCurrentPosition();
+                List<Placemark> placemarks = await placemarkFromCoordinates(position.latitude, position.longitude);
+                if (placemarks.isNotEmpty) {
+                  Placemark place = placemarks[0];
+                  String address = '';
+                  if (place.street != null && place.street!.isNotEmpty) address += '${place.street}, ';
+                  if (place.subLocality != null && place.subLocality!.isNotEmpty) address += '${place.subLocality}, ';
+                  if (place.locality != null && place.locality!.isNotEmpty) address += '${place.locality}, ';
+                  if (place.subAdministrativeArea != null && place.subAdministrativeArea!.isNotEmpty) address += '${place.subAdministrativeArea}, ';
+                  if (place.postalCode != null && place.postalCode!.isNotEmpty) address += '${place.postalCode}';
+                  
+                  _alamatController.text = address;
+                }
+              } catch (e) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+              } finally {
+                setModalState(() => isFetchingLocation = false);
+              }
+            }
+
+            return Container(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(context).viewInsets.bottom,
               ),
-              child: const Text('Proses Checkout'),
-            ),
-          ],
+              decoration: const BoxDecoration(
+                color: AppTheme.surfaceWhite,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Header with Close Button
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Detail Pengiriman',
+                          style: Theme.of(context).textTheme.displayMedium?.copyWith(fontSize: 22),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close_rounded, color: Colors.grey),
+                          onPressed: () => Navigator.pop(context),
+                          style: IconButton.styleFrom(
+                            backgroundColor: Colors.grey.shade100,
+                            padding: const EdgeInsets.all(8),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Pastikan alamat sudah benar agar pesanan sampai tepat waktu.',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppTheme.textLight),
+                    ),
+                    const SizedBox(height: 24),
+
+                    // Address Field
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Alamat Lengkap',
+                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                        if (isFetchingProfile)
+                          const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _alamatController,
+                      maxLines: 3,
+                      decoration: InputDecoration(
+                        hintText: 'Jalan, RT/RW, Desa, Kecamatan, Kota',
+                        filled: true,
+                        fillColor: Colors.grey.shade50,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    // GPS Button
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: isFetchingLocation ? null : handleGetLocation,
+                        icon: isFetchingLocation
+                            ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                            : const Icon(Icons.my_location_rounded, size: 18),
+                        label: Text(isFetchingLocation ? 'Melacak...' : 'Gunakan Lokasi Saat Ini (GPS)'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppTheme.primaryDarkGreen,
+                          side: const BorderSide(color: AppTheme.primaryDarkGreen),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+
+                    // Notes Field
+                    Text(
+                      'Catatan (Opsional)',
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _catatanController,
+                      maxLines: 2,
+                      decoration: InputDecoration(
+                        hintText: 'Misal: Titip di pos satpam atau warna rumah',
+                        filled: true,
+                        fillColor: Colors.grey.shade50,
+                      ),
+                    ),
+                    const SizedBox(height: 32),
+
+                    // Submit Button
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: _processCheckout,
+                        icon: const Icon(Icons.check_circle_outline_rounded),
+                        label: const Text('Konfirmasi & Bayar'),
+                        style: ElevatedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                ),
+              ),
+            );
+          }
         );
       },
     );
@@ -331,15 +468,21 @@ class _CartScreenState extends State<CartScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          Text(
-                            'Estimasi Total',
-                            style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                          Expanded(
+                            child: Text(
+                              'Estimasi Total',
+                              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                            ),
                           ),
-                          Text(
-                            subtotalFormatted,
-                            style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                              color: AppTheme.primaryDarkGreen,
-                              fontSize: 24,
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              subtotalFormatted,
+                              style: Theme.of(context).textTheme.displayMedium?.copyWith(
+                                color: AppTheme.primaryDarkGreen,
+                                fontSize: 24,
+                              ),
+                              textAlign: TextAlign.right,
                             ),
                           ),
                         ],
@@ -350,10 +493,18 @@ class _CartScreenState extends State<CartScreen> {
                 const SizedBox(height: 32),
 
                 // Proceed Button
-                ElevatedButton.icon(
-                  onPressed: _showCheckoutDialog,
-                  icon: const Icon(Icons.lock_outline_rounded, size: 18),
-                  label: const Text('LANJUTKAN PEMBAYARAN'),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: _showModernCheckoutSheet,
+                    icon: const Icon(Icons.lock_outline_rounded, size: 20),
+                    label: const Text('LANJUTKAN PEMBAYARAN'),
+                    style: ElevatedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 18),
+                      textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                      elevation: 4,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 32),
               ],
@@ -486,14 +637,21 @@ class _CartScreenState extends State<CartScreen> {
   Widget _buildSummaryRow(String title, String value) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: const TextStyle(color: AppTheme.textLight, fontSize: 14),
+        Expanded(
+          child: Text(
+            title,
+            style: const TextStyle(color: AppTheme.textLight, fontSize: 14),
+          ),
         ),
-        Text(
-          value,
-          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+        const SizedBox(width: 16),
+        Flexible(
+          child: Text(
+            value,
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+            textAlign: TextAlign.right,
+          ),
         ),
       ],
     );

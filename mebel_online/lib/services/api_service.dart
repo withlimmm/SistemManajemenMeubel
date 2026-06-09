@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:mebel_online/core/api_config.dart';
@@ -112,6 +113,50 @@ class ApiService {
       return {};
     } catch (e) {
       throw Exception('Gagal mengambil profil: $e');
+    }
+  }
+
+  /// Update Profile Data
+  static Future<void> updateProfile(Map<String, dynamic> data) async {
+    try {
+      await post('/user/update-profile', data);
+    } catch (e) {
+      throw Exception('Gagal memperbarui profil: $e');
+    }
+  }
+
+  /// Change Password
+  static Future<void> changePassword(String oldPassword, String newPassword) async {
+    try {
+      await post('/user/change-password', {
+        'password_lama': oldPassword,
+        'password_baru': newPassword,
+      });
+    } catch (e) {
+      throw Exception('Gagal mengubah password: $e');
+    }
+  }
+
+  /// Update Profile Picture (Multipart)
+  static Future<String> updateProfilePicture(File image) async {
+    final url = Uri.parse('${ApiConfig.baseUrl}/user/update-profile-picture');
+    try {
+      var request = http.MultipartRequest('POST', url);
+      
+      if (_authToken != null) {
+        request.headers['Authorization'] = 'Bearer $_authToken';
+      }
+      request.headers['Accept'] = 'application/json';
+
+      var multipartFile = await http.MultipartFile.fromPath('foto_profil', image.path);
+      request.files.add(multipartFile);
+
+      var streamedResponse = await request.send();
+      var response = await http.Response.fromStream(streamedResponse);
+      var result = _processResponse(response);
+      return result['data']['foto_profil_url'];
+    } catch (e) {
+      throw Exception('Gagal memperbarui foto profil: $e');
     }
   }
 
@@ -280,6 +325,69 @@ class ApiService {
       return [];
     } catch (e) {
       throw Exception('Gagal mengambil riwayat pesanan: $e');
+    }
+  }
+
+  // ==================== PESANAN KUSTOM ====================
+
+  /// Ambil Riwayat Request Kustom
+  static Future<List<dynamic>> getCustomRequests() async {
+    try {
+      final response = await get('/custom-request');
+      if (response != null && response['data'] != null) {
+        return response['data'];
+      }
+      return [];
+    } catch (e) {
+      throw Exception('Gagal mengambil riwayat request kustom: $e');
+    }
+  }
+
+  /// Kirim Permintaan Kustom (Multipart form-data)
+  static Future<void> submitCustomRequest({
+    required String namaProyek,
+    required String panjang,
+    required String lebar,
+    required String tinggi,
+    required String catatan,
+    File? gambar,
+  }) async {
+    final url = Uri.parse('${ApiConfig.baseUrl}/custom-request');
+    try {
+      var request = http.MultipartRequest('POST', url);
+      
+      // Add Headers
+      if (_authToken != null) {
+        request.headers['Authorization'] = 'Bearer $_authToken';
+      }
+      request.headers['Accept'] = 'application/json';
+
+      // Map to backend fields
+      request.fields['judul_request'] = namaProyek;
+      
+      String combinedNotes = "";
+      if (panjang.isNotEmpty || lebar.isNotEmpty || tinggi.isNotEmpty) {
+        combinedNotes += "Dimensi: P ${panjang}cm x L ${lebar}cm x T ${tinggi}cm\n\n";
+      }
+      combinedNotes += catatan;
+      
+      request.fields['catatan_desain'] = combinedNotes;
+
+      // Add File if exists
+      if (gambar != null) {
+        var multipartFile = await http.MultipartFile.fromPath(
+          'gambar_referensi',
+          gambar.path,
+        );
+        request.files.add(multipartFile);
+      }
+
+      var streamedResponse = await request.send();
+      var response = await http.Response.fromStream(streamedResponse);
+
+      _processResponse(response);
+    } catch (e) {
+      throw Exception('Gagal mengirim permintaan kustom: $e');
     }
   }
 }

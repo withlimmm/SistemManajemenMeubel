@@ -19,21 +19,21 @@ class ApiConfig {
     try {
       if (io.Platform.isAndroid) {
         // Android Physical Device (HP)
-        return 'http://192.168.1.13:8000/api';
+        return 'http://192.168.1.32:8000/api';
       } else {
         // iOS, Windows, macOS, Linux (local development)
-        return 'http://192.168.1.13:8000/api';
+        return 'http://192.168.1.32:8000/api';
       }
     } catch (e) {
       // Fallback
-      return 'http://192.168.1.13:8000/api';
+      return 'http://192.168.1.32:8000/api';
     }
   }
 
   // Helper untuk mendapatkan full URL gambar
   static String getImageUrl(String? path) {
     if (path == null || path.isEmpty) return '';
-    
+
     // Ambil base url tanpa '/api'
     final baseDomain = baseUrl.replaceAll(RegExp(r'/api$'), '');
 
@@ -47,15 +47,15 @@ class ApiConfig {
       }
       return path;
     }
-    
+
     // Hilangkan slash di awal jika ada
     final cleanPath = path.startsWith('/') ? path.substring(1) : path;
-    
+
     // Jika path sudah mengandung 'storage/', jangan tambahkan lagi
     if (cleanPath.startsWith('storage/')) {
       return '$baseDomain/$cleanPath';
     }
-    
+
     return '$baseDomain/storage/$cleanPath';
   }
 
